@@ -1,0 +1,60 @@
+# Losing connectivity part way through a lesson does not break the session.
+#
+# This is the most realistic failure in the whole plan. People learn on trains and in lifts, and the
+# lesson is prefetched, so it should keep grading offline and pick up again on reconnect. The test
+# covers both halves, because recovering badly is as damaging as failing outright.
+#
+# Airplane mode is toggled through Maestro rather than adb so the flow stays self-contained and can
+# be run on its own. run.sh also resets connectivity before and after every run, in case this flow
+# dies while the device is offline and would otherwise poison later runs.
+
+appId: com.duolingo
+name: Lesson survives losing the network mid-session
+tags:
+  - negative
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+
+# Onboarding needs the network, so the connection is only cut once the lesson is loaded.
+- runFlow: ../subflows/complete_onboarding_until_first_challenge.yaml
+
+- setAirplaneMode: enabled
+
+- runFlow: ../subflows/answer_current_challenge.yaml
+
+- tapOn:
+    id: "com.duolingo:id/submitButton"
+
+- runFlow: ../subflows/acknowledge_grading_result.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/challengeInstruction"
+    timeout: 30000
+
+- takeScreenshot: 02-offline-next-challenge
+
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+
+- setAirplaneMode: disabled
+
+# Coming back online must not disturb what the user was doing. No forced reload, no lost place.
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/challengeInstruction"
+    timeout: 30000
+
+# A full answer and grade cycle after reconnecting proves the session is genuinely healthy again,
+# rather than merely still drawing the last screen it managed to render.
+- runFlow: ../subflows/answer_current_challenge.yaml
+
+- tapOn:
+    id: "com.duolingo:id/submitButton"
+
+- runFlow: ../subflows/acknowledge_grading_result.yaml
+
+- assertVisible:
+    id: "com.duolingo:id/challengeInstruction"

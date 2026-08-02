@@ -1,0 +1,57 @@
+# Selects an answer for whichever challenge is on screen.
+#
+# The suite never tries to answer correctly. Knowing that "té" means tea would mean shipping a
+# Spanish dictionary, and it would test Duolingo's content pipeline rather than its app. A wrong
+# answer produces the same loop, so what gets asserted is the loop itself.
+#
+# Each branch is keyed off an ID that only exists for one challenge type. Anything else fails the
+# flow rather than being silently skipped, which is intentional: I originally assumed the first
+# challenge was always image selection, that held for a dozen runs, and then it did not.
+
+appId: com.duolingo
+---
+# Image selection and the dialogue challenge both expose a labelled option with a stable ID.
+- runFlow:
+    when:
+      visible:
+        id: "com.duolingo:id/(imageText|optionText)"
+    commands:
+      - tapOn:
+          id: "com.duolingo:id/(imageText|optionText)"
+          index: 0
+
+# The word bank. Its individual words are Compose nodes with no ID and no content description, so
+# the only stable anchor is the container, and words are picked out by having any text at all.
+- runFlow:
+    when:
+      visible:
+        id: "com.duolingo:id/tapInputViewContainer"
+    commands:
+      - tapOn:
+          childOf:
+            id: "com.duolingo:id/tapInputViewContainer"
+          text: ".+"
+          index: 0
+      # One word is usually enough to make the answer submittable. When it is not, take one more.
+      # Index 1 rather than 0, because a tapped word moves into the answer area and tapping it
+      # again would simply put it back.
+      - runFlow:
+          when:
+            notVisible:
+              id: "com.duolingo:id/submitButton"
+              enabled: true
+          commands:
+            - tapOn:
+                childOf:
+                  id: "com.duolingo:id/tapInputViewContainer"
+                text: ".+"
+                index: 1
+
+# Half of the lesson contract: selecting an answer has to make the answer submittable. Failing here
+# means either the challenge type was not handled or the app did not register the selection, and the
+# hierarchy saved on failure says which.
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/submitButton"
+      enabled: true
+    timeout: 10000

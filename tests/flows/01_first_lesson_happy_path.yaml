@@ -1,0 +1,53 @@
+# A brand new user reaches the first lesson and the lesson loop works.
+#
+# This is the flow the business depends on. If it breaks, no user ever sees anything else in the app.
+#
+# What it asserts is the lesson's contract rather than any particular answer being right:
+#   1. CHECK is disabled while nothing is selected, so an empty answer cannot be submitted
+#   2. selecting an answer enables it
+#   3. submitting produces exactly one graded result
+#   4. acknowledging that result lands on another answerable challenge
+# Those four hold whether the answer was correct or not, which is what makes them stable assertions
+# against content that changes between runs.
+
+appId: com.duolingo
+name: First lesson happy path
+tags:
+  - happy-path
+  - smoke
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+
+- runFlow: ../subflows/complete_onboarding_until_first_challenge.yaml
+
+# Nothing is selected yet, so the app must refuse to accept a submission.
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+    enabled: false
+
+- takeScreenshot: 01-first-challenge
+
+- runFlow: ../subflows/answer_current_challenge.yaml
+
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+    enabled: true
+
+- tapOn:
+    id: "com.duolingo:id/submitButton"
+
+- runFlow: ../subflows/acknowledge_grading_result.yaml
+
+# Back to a challenge screen means the session advanced rather than stalling on the ribbon, which is
+# the failure that would trap a real user in a lesson with no way forward.
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/submitButton"
+    timeout: 30000
+
+- assertVisible:
+    id: "com.duolingo:id/challengeInstruction"
+
+- takeScreenshot: 01-second-challenge

@@ -1,0 +1,53 @@
+# Clears operating system dialogs that appear part way through onboarding.
+#
+# These are the interruptions an app you do not control throws at you: they belong to other packages,
+# they only show up sometimes, and they sit above everything. Each block is guarded by a check for an
+# element unique to that dialog, so this is a no-op on the screens where nothing has interrupted.
+#
+# Matching is on resource IDs rather than button text on purpose. The deny button reads "Don't allow"
+# with a typographic apostrophe, which is easy to mistype in a selector and impossible to spot when
+# the selector then silently fails to match.
+
+appId: com.duolingo
+env:
+  NOTIFICATION_PERMISSION_ACTION: allow
+---
+# Notification permission. Worth knowing: Maestro's `permissions: { all: allow }` does not pre-grant
+# POST_NOTIFICATIONS, so this dialog still appears and still has to be handled here.
+- runFlow:
+    when:
+      visible:
+        id: "com.android.permissioncontroller:id/permission_allow_button"
+    commands:
+      - runFlow:
+          when:
+            true: ${NOTIFICATION_PERMISSION_ACTION == 'deny'}
+          commands:
+            - tapOn:
+                id: "com.android.permissioncontroller:id/permission_deny_button"
+      - runFlow:
+          when:
+            true: ${NOTIFICATION_PERMISSION_ACTION != 'deny'}
+          commands:
+            - tapOn:
+                id: "com.android.permissioncontroller:id/permission_allow_button"
+
+# Near the end of onboarding the app asks the launcher to offer its home screen widget. The dialog
+# is drawn by the launcher, so nothing in the app's own hierarchy hints that it is there.
+- runFlow:
+    when:
+      visible:
+        id: "com.google.android.apps.nexuslauncher:id/widget_appName"
+    commands:
+      - tapOn:
+          text: "Cancel"
+
+# "App isn't responding". Never seen during a run, but if it ever does appear this turns a mystery
+# timeout into a dismissed dialog and a clear later failure.
+- runFlow:
+    when:
+      visible:
+        id: "android:id/aerr_close"
+    commands:
+      - tapOn:
+          id: "android:id/aerr_close"

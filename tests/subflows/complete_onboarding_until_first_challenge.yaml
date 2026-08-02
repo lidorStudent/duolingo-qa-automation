@@ -1,0 +1,85 @@
+# Walks a brand new install from the intro screen to the first answerable challenge.
+#
+# Every flow needs this, and it is the part most likely to need changing when Duolingo ships a new
+# experiment, so it lives in one file rather than five.
+#
+# The important design decision is that this is a state machine, not a recording. Onboarding is
+# A/B tested, and over the course of development it served different screen counts, different copy
+# and different permission prompts. A fixed sequence of taps would have been dead within a week and
+# would only ever have proven that one variant works. The loop below instead asserts the contract:
+# every screen must be answerable, and answering them must eventually reach a lesson.
+
+appId: com.duolingo
+env:
+  # Callers override this to exercise the deny branch. Default is allow, because that is the path
+  # most users take and the happy path should not be testing the unhappy permission choice.
+  NOTIFICATION_PERMISSION_ACTION: allow
+---
+# Clearing state and launching in the same breath occasionally leaves the process dead behind an
+# empty window, which looks like a hung splash screen. Measured cold starts are 5 to 6 seconds, so
+# a 45 second wait is already generous and a relaunch is the right response to missing it.
+# This retry covers setup only. No assertion in this suite is ever retried.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: "com.duolingo:id/introFlowNewUserButton"
+          timeout: 45000
+
+- assertVisible:
+    id: "com.duolingo:id/introFlowLoginButton"
+
+- tapOn:
+    id: "com.duolingo:id/introFlowNewUserButton"
+
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/primaryButton"
+    timeout: 60000
+
+# Answer whatever is on screen until the lesson's CHECK button appears, which is the one element
+# that only exists inside a lesson and therefore makes a reliable exit condition.
+#
+# The iteration cap is a deliberate failure mode. If Duolingo ships a screen this loop cannot answer,
+# the flow runs out of attempts and fails loudly. Skipping quietly would be worse: the suite would
+# stay green while a real funnel block went unreported.
+- repeat:
+    times: 40
+    while:
+      notVisible:
+        id: "com.duolingo:id/submitButton"
+    commands:
+      # System dialogs belong to other packages and sit above the app, so they have to be cleared
+      # first or every tap below lands on a modal that is not listening.
+      - runFlow:
+          file: dismiss_system_interruptions.yaml
+          env:
+            NOTIFICATION_PERMISSION_ACTION: ${NOTIFICATION_PERMISSION_ACTION}
+
+      # One regex covers every question type onboarding has served. Purely informational screens
+      # have none of these, which is why the tap is optional rather than required.
+      - tapOn:
+          id: "com.duolingo:id/(languageName|sourceCard|priorProficiencyCard|motivationCard|xpGoalOption(Casual|Regular|Serious|Intense)|optionHeader)"
+          index: 0
+          optional: true
+          waitToSettleTimeoutMs: 400
+
+      # `enabled: true` matters more than it looks. Duolingo's disabled CTA still reports itself as
+      # clickable, so without this filter the tap "succeeds" against a dead button, the screen never
+      # changes, and the loop burns its attempts against a wall.
+      - tapOn:
+          id: "com.duolingo:id/primaryButton"
+          enabled: true
+          optional: true
+          waitToSettleTimeoutMs: 1200
+
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/challengeInstruction"
+    timeout: 60000
+
+- assertVisible:
+    id: "com.duolingo:id/submitButton"

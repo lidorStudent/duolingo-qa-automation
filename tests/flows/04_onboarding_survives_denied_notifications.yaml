@@ -1,0 +1,37 @@
+# Saying no to notifications does not cost the user the app.
+#
+# The deny branch of a permission prompt is exercised far less than the allow branch during
+# development, and a growing share of users deny by reflex. If declining a nice-to-have permission
+# blocks the activation funnel, that is a whole cohort lost for no reason.
+#
+# Permissions are denied at launch and the prompt is denied again if it still appears, so the flow
+# holds whether the app asks once, asks again, or does not ask at all.
+
+appId: com.duolingo
+name: Onboarding completes when notification permission is denied
+tags:
+  - negative
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+    permissions:
+      all: deny
+
+- runFlow:
+    file: ../subflows/complete_onboarding_until_first_challenge.yaml
+    env:
+      NOTIFICATION_PERMISSION_ACTION: deny
+
+- assertVisible:
+    id: "com.duolingo:id/challengeInstruction"
+
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+
+# Nothing should still be waiting on the user. A permission dialog left on screen at the end would
+# mean the funnel had stalled behind it rather than completed.
+- assertNotVisible:
+    id: "com.android.permissioncontroller:id/permission_allow_button"
+
+- takeScreenshot: 04-lesson-reached-without-notifications

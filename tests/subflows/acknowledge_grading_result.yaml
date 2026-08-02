@@ -1,0 +1,20 @@
+# Dismisses the grading ribbon that appears after submitting an answer.
+#
+# This is the weakest selector in the suite and the one I would replace first given accessibility
+# IDs. The ribbon is Compose interop: its text, its result icon and its button all come through with
+# an empty resource ID and an empty content description, so user-visible text is the only thing left
+# to match on. It will break on a copy change and in every non-English locale.
+#
+# The regex covers both branches, since a correct answer offers CONTINUE and a wrong one GOT IT.
+# The container `continueButtonGreenStub` does have an ID, but it only exists on the correct-answer
+# branch, so it cannot carry the failure case.
+
+appId: com.duolingo
+---
+- extendedWaitUntil:
+    visible:
+      text: "CONTINUE|GOT IT"
+    timeout: 25000
+
+- tapOn:
+    text: "CONTINUE|GOT IT"

@@ -1,0 +1,15 @@
+# Maestro workspace configuration.
+#
+# Flows are picked up by glob and run in filename order, which is why they are numbered. No explicit
+# ordering list: the flows are independent, each starting from clearState, so ordering is a
+# convenience for reading the output rather than a dependency.
+#
+# continueOnFailure is on because one broken flow should not hide the results of the other four. A
+# run that stops at the first failure tells you one thing; a run that finishes tells you whether the
+# problem is isolated or everywhere.
+
+flows:
+  - "flows/*.yaml"
+
+executionOrder:
+  continueOnFailure: true

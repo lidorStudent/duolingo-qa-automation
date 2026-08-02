@@ -1,0 +1,57 @@
+# Leaving the app mid-answer and coming back does not lose the answer.
+#
+# Phones interrupt constantly. A message arrives, the user replies and returns, and Android may have
+# reclaimed memory while they were away. Losing the selected answer is a small betrayal on its own,
+# but it is the visible edge of a larger risk: if in-memory session state does not survive a trip to
+# the background, unsynced lesson progress will not either.
+#
+# The selection is deliberately made and left unsubmitted before backgrounding, because unsaved
+# state is the only kind worth testing here.
+
+appId: com.duolingo
+name: A selected answer survives backgrounding the app
+tags:
+  - negative
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+
+- runFlow: ../subflows/complete_onboarding_until_first_challenge.yaml
+
+- runFlow: ../subflows/answer_current_challenge.yaml
+
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+    enabled: true
+
+- pressKey: Home
+
+# `stopApp: false` is the whole point of this flow. The default would kill and cold start the app,
+# which tests something else entirely. This resumes the existing process, the way returning from the
+# recents screen does.
+- launchApp:
+    stopApp: false
+
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/challengeInstruction"
+    timeout: 30000
+
+# Still enabled means the selection came back with the screen. A challenge that reappeared with the
+# answer cleared would leave this disabled, and the user would silently redo their work.
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+    enabled: true
+
+- takeScreenshot: 05-after-resume
+
+# Restoring the view is not enough. The restored answer has to still be submittable, so the flow
+# finishes the cycle rather than trusting appearances.
+- tapOn:
+    id: "com.duolingo:id/submitButton"
+
+- runFlow: ../subflows/acknowledge_grading_result.yaml
+
+- assertVisible:
+    id: "com.duolingo:id/challengeInstruction"

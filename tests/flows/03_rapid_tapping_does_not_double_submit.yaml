@@ -1,0 +1,62 @@
+# Hammering the submit button does not corrupt the lesson.
+#
+# Impatient users tap repeatedly, and children tap a lot. The risk is a burst of taps being taken as
+# several submissions: skipped challenges, double counted XP, or a wedged session.
+#
+# This flow found WQA-4. CHECK and the grading ribbon's CONTINUE button occupy the identical
+# rectangle, so a burst inevitably taps CONTINUE the moment the ribbon renders and the user never
+# sees their feedback. The app is otherwise well behaved here, consuming exactly one grading cycle,
+# so the assertions below check state integrity and the feedback problem is filed as a finding.
+#
+# The original version of this flow asserted the ribbon would still be on screen afterwards. That
+# failed, and the failure was the app telling me something true that I had assumed wrong.
+
+appId: com.duolingo
+name: Rapid tapping the answer button does not double submit
+tags:
+  - negative
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+
+- runFlow: ../subflows/complete_onboarding_until_first_challenge.yaml
+
+- runFlow: ../subflows/answer_current_challenge.yaml
+
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+    enabled: true
+
+# Eight taps in about half a second, which is faster than anyone reads but well within what a
+# frustrated thumb produces.
+- tapOn:
+    id: "com.duolingo:id/submitButton"
+    repeat: 8
+    delay: 60
+
+# Where the burst leaves the app depends on exactly when the ribbon rendered against the taps, so
+# both landings are handled. The test's claim is about the state it ends in, not the route there.
+- runFlow:
+    when:
+      visible:
+        text: "CONTINUE|GOT IT"
+    commands:
+      - tapOn:
+          text: "CONTINUE|GOT IT"
+
+- extendedWaitUntil:
+    visible:
+      id: "com.duolingo:id/challengeInstruction"
+    timeout: 30000
+
+# No ribbon left stacked behind the first one, which is what a queue of unhandled taps would look
+# like, and a challenge in its clean initial state with nothing selected.
+- assertNotVisible:
+    text: "CONTINUE|GOT IT"
+
+- assertVisible:
+    id: "com.duolingo:id/submitButton"
+    enabled: false
+
+- takeScreenshot: 03-after-rapid-tapping
