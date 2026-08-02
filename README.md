@@ -11,7 +11,8 @@ Android emulator. Everything runs from one command on a machine with nothing ins
 - **Part 2, automation:** [tests/](tests/), five flows plus [tests/OBSTACLES.md](tests/OBSTACLES.md)
 - **Part 3, findings:** [findings.md](findings.md)
 - **Video:** [demo/first-lesson-happy-path.mp4](demo/first-lesson-happy-path.mp4), an unedited 4 minute
-  capture of the happy path flow running against the emulator
+  capture of the happy path flow running against the emulator, plus two of its screenshots in
+  [demo/screenshots/](demo/screenshots/) so the findings can be checked without running anything
 
 ---
 

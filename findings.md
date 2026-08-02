@@ -44,7 +44,9 @@ worst possible version of the most important button. Darkening the green to roug
 4.5:1 while staying recognisably Duolingo green; keeping the green and switching the label to a dark
 tone would too.
 
-**Reference:** `artifacts/screenshots/01-first-challenge.png`
+**Reference:** [demo/screenshots/01-first-challenge.png](demo/screenshots/01-first-challenge.png),
+committed so the colours can be sampled without running the suite. A full run regenerates this and
+the other flows' screenshots into `artifacts/screenshots/`.
 
 ---
 
